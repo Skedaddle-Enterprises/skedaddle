@@ -12,6 +12,7 @@ import ConnectionGraph from '@/components/ConnectionGraph';
 import HowItWorks from '@/components/HowItWorks';
 import Tiers from '@/components/Tiers';
 import AppTeaser from '@/components/AppTeaser';
+import Omni from '@/components/Omni';
 import WaitlistForm from '@/components/WaitlistForm';
 import Footer from '@/components/Footer';
 
@@ -37,6 +38,7 @@ export default function HomePage() {
       <HowItWorks />
       <Tiers />
       <AppTeaser />
+      <Omni />
       <WaitlistForm />
       <Footer />
     </>

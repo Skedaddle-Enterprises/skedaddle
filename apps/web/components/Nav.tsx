@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/#how', label: 'How it works' },
   { href: '/#tiers', label: "Who it's for" },
   { href: '/#graph', label: 'The tech' },
+  { href: '/#omni', label: 'Meet Omni' },
   { href: '/team', label: 'Team' },
 ];
 
