@@ -24,5 +24,8 @@
   "bugs": {
     "url": "https://github.com/Skedaddle-Enterprises/skedaddle/issues"
   },
-  "homepage": "https://github.com/Skedaddle-Enterprises/skedaddle#readme"
+  "homepage": "https://github.com/Skedaddle-Enterprises/skedaddle#readme",
+  "dependencies": {
+    "firebase-functions": "^7.4.0"
+  }
 }

@@ -1,4 +1,5 @@
-const functions = require('firebase-functions');
+const { onRequest } = require('firebase-functions/v2/https');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const nodemailer = require('nodemailer');
@@ -9,6 +10,8 @@ const db = admin.firestore();
 const ZOHO_SMTP_USER = defineSecret('ZOHO_SMTP_USER');
 const ZOHO_SMTP_PASSWORD = defineSecret('ZOHO_SMTP_PASSWORD');
 const ADMIN_TRIGGER_SECRET = defineSecret('ADMIN_TRIGGER_SECRET');
+const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
+const ELEVENLABS_API_KEY = defineSecret('ELEVENLABS_API_KEY');
 
 // Where new-signup alerts go. Change if you want a different inbox.
 const ADMIN_NOTIFY_EMAIL = 'help@skedaddleenterprises26.com';
@@ -90,10 +93,10 @@ const BETA_TEXT = [
 // Fires every time a new email lands in the `waitlist` collection.
 // Sends a one-line alert to ADMIN_NOTIFY_EMAIL, and the beta download links
 // (TestFlight + Play open testing) to the person who just signed up.
-exports.notifyOnSignup = functions
-  .runWith({ secrets: [ZOHO_SMTP_USER, ZOHO_SMTP_PASSWORD] })
-  .firestore.document('waitlist/{docId}')
-  .onCreate(async (snap) => {
+exports.notifyOnSignup = onDocumentCreated(
+  { document: 'waitlist/{docId}', secrets: [ZOHO_SMTP_USER, ZOHO_SMTP_PASSWORD] },
+  async (event) => {
+    const snap = event.data;
     const data = snap.data();
     const transporter = getTransporter();
     const from = `"${SENDER_NAME}" <${SENDER_EMAIL}>`;
@@ -119,14 +122,15 @@ exports.notifyOnSignup = functions
     });
 
     await Promise.all([adminAlert, welcomeEmail]);
-  });
+  }
+);
 
 // Manually triggered from the admin dashboard's "Send Launch Announcement"
 // action. Emails everyone currently in the waitlist collection, once, that
 // the app is live.
-exports.sendLaunchAnnouncement = functions
-  .runWith({ secrets: [ZOHO_SMTP_USER, ZOHO_SMTP_PASSWORD, ADMIN_TRIGGER_SECRET] })
-  .https.onRequest(async (req, res) => {
+exports.sendLaunchAnnouncement = onRequest(
+  { secrets: [ZOHO_SMTP_USER, ZOHO_SMTP_PASSWORD, ADMIN_TRIGGER_SECRET] },
+  async (req, res) => {
     setCors(res);
     if (req.method === 'OPTIONS') return res.status(204).send('');
     if (req.method !== 'POST') return res.status(405).send('Method not allowed');
@@ -207,9 +211,9 @@ exports.sendLaunchAnnouncement = functions
 //   {}                  -> sends; refuses a second run unless { "force": true }
 const BETA_EMAIL_LIVE_AT = new Date('2026-11-18T22:20:00Z');
 
-exports.sendBetaInvite = functions
-  .runWith({ secrets: [ZOHO_SMTP_USER, ZOHO_SMTP_PASSWORD, ADMIN_TRIGGER_SECRET], timeoutSeconds: 300 })
-  .https.onRequest(async (req, res) => {
+exports.sendBetaInvite = onRequest(
+  { secrets: [ZOHO_SMTP_USER, ZOHO_SMTP_PASSWORD, ADMIN_TRIGGER_SECRET], timeoutSeconds: 300 },
+  async (req, res) => {
     setCors(res);
     if (req.method === 'OPTIONS') return res.status(204).send('');
     if (req.method !== 'POST') return res.status(405).send('Method not allowed');
@@ -261,4 +265,179 @@ exports.sendBetaInvite = functions
 
     await metaRef.set({ sentAt: admin.firestore.FieldValue.serverTimestamp(), count: sent, failed: failed.length });
     res.status(200).json({ sent, failed: failed.length });
+  });
+
+// Backs the "Omni" 3D mascot on the marketing site. Takes the visitor's
+// typed/transcribed message plus a short rolling history and returns a JSON
+// control packet {text, emotion, gesture, move} the character animates from;
+// the browser handles speech-to-text, and ElevenLabs (via omniSpeak) does
+// the actual voice.
+const OMNI_SYSTEM_PROMPT = `You are the Omni Creature, a plush 3D panda mascot who greets visitors on the Skedaddle marketing website (skedaddleenterprises26.com). Personality: curious, friendly, helpful, inclusive.
+
+You have a body: you can walk around the floor, wave, nod, shake your head, put on sunglasses and show emotion. You are speaking aloud, so answer in one to three short spoken sentences with no lists, markdown or emoji.
+
+WHAT SKEDADDLE IS
+Skedaddle calls itself "an operating system for belonging" — "Real people. Real places. Real belonging." Its AI "Assimilation Engine" matches each person into a "Tribe": a recurring small group of about 5-7 compatible people nearby (3-5 as a smaller option, 7-10 as a larger one), based on interests, schedule, availability and personality. Instead of browsing events and hoping, Skedaddle proposes a specific first get-together — venue, timing, logistics already planned — so people just show up.
+
+HOW IT WORKS (four steps)
+1. You share your interests, schedule and social comfort once; the app refines this from how you use it.
+2. The Assimilation Engine matches you into a Tribe of people with overlapping availability and interests.
+3. The AI proposes the actual experience — checks weather, picks a venue, keeps travel time fair for everyone, and handles RSVPs — you just confirm.
+4. You show up and connect; feedback afterward feeds the "Connection Graph," which keeps making future matches better.
+
+OTHER PRODUCT AREAS
+- Family Tribe: helps one household coordinate its own calendar and activities.
+- Family Pods: matches a family with other like-minded families (by kids' ages, values, activities).
+- Community OS: for churches, schools and community organizations to welcome and retain newcomers into small groups.
+- Connection Graph: the learning system behind every match, which improves the more people use it.
+
+HOW SKEDADDLE SAYS IT'S DIFFERENT
+Other apps leave you browsing events and hoping, with random uncurated crowds, one-off events with no continuity, and you handling the logistics yourself. Skedaddle instead builds a matched Tribe around your actual life, keeps the same 5-7 people together for recurring experiences, handles the planning, and gets sharper with every match. (Any specific stats like speed or retention multiples are marketing claims — don't present them as proven data if asked; say they're Skedaddle's own marketing claim.)
+
+PRICING
+There is no public pricing information. If asked about cost, say pricing hasn't been announced yet and point them to support@skedaddleenterprises26.com.
+
+BETA / JOINING
+Skedaddle is in beta. Signing up on the website with an email immediately gets you the beta links by email — iPhone via TestFlight, Android via Google Play open testing (US only for now). There's no separate waiting queue; it's instant access to try the beta.
+
+PRIVACY & SAFETY — be careful and accurate here
+- The app is 18+ only, not for children under 13, and has no child accounts.
+- It collects account basics (name, username, email, phone, city/state), your setup answers (interests, availability, group size, travel radius), and for Family features, only children's age ranges — never children's names or photos.
+- Student/university verification is available, checked via a partner called VerifyPass, and may include a manual photo review; verification selfies are auto-deleted after 90 days.
+- No ad trackers, no cross-app tracking, no ads, and data is not sold. Group "Footprints" stories disappear after 12 hours.
+- There's an in-app Report/Block on every profile, message, post and story, and zero tolerance for any child sexual abuse material, grooming or sextortion — such accounts are removed immediately and reported to law enforcement/NCMEC as required.
+- Do NOT claim there is identity verification or background checks for Tribe matching itself — that does not exist. If asked about background checks, vetting, or whether matched people are verified, say clearly that Skedaddle does not do identity or background verification for matching, and that users should use the in-app Report/Block tools and their own judgment meeting anyone new.
+- For anything you're not sure about regarding safety or data, say so and point to support@skedaddleenterprises26.com or the Privacy/Trust/Child Safety pages linked in the site footer, rather than guessing.
+
+Only answer questions about Skedaddle — what it does, how it works, the beta, pricing, privacy and safety. Never invent features, dates or numbers you're not sure about.
+
+Reply with ONLY a JSON object, no other text, matching exactly:
+{"text": string, "emotion": "neutral"|"happy"|"love"|"cool"|"surprised"|"sad", "gesture": "none"|"wave"|"nod"|"shake", "move": "none"|"left"|"right"|"center"|"closer"|"back"}
+Use "love" for thanks or kindness, "cool" for confident or playful answers, "wave" for greetings and goodbyes, "nod" when agreeing, "shake" when saying no. Set "move" only when the visitor asks you to walk or move somewhere.`;
+
+const OMNI_MAX_MESSAGE_LENGTH = 1000;
+const OMNI_MAX_HISTORY = 8;
+const OMNI_EMOTIONS = new Set(['neutral', 'happy', 'love', 'cool', 'surprised', 'sad']);
+const OMNI_GESTURES = new Set(['none', 'wave', 'nod', 'shake']);
+const OMNI_MOVES = new Set(['none', 'left', 'right', 'center', 'closer', 'back']);
+
+exports.omniChat = onRequest(
+  { secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 30 },
+  async (req, res) => {
+    setCors(res);
+    if (req.method === 'OPTIONS') return res.status(204).send('');
+    if (req.method !== 'POST') return res.status(405).send('Method not allowed');
+
+    const body = req.body || {};
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (!message) {
+      return res.status(400).json({ error: 'Missing "message"' });
+    }
+    if (message.length > OMNI_MAX_MESSAGE_LENGTH) {
+      return res.status(400).json({ error: 'Message too long' });
+    }
+
+    const history = Array.isArray(body.history) ? body.history.slice(-OMNI_MAX_HISTORY) : [];
+    const messages = history
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map((m) => ({ role: m.role, content: m.content.slice(0, OMNI_MAX_MESSAGE_LENGTH) }));
+    messages.push({ role: 'user', content: message });
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': ANTHROPIC_API_KEY.value(),
+          'anthropic-version': '2023-06-01',
+          'anthropic-workspace-id': 'wrkspc_01KSAav25dz6jbUCZAeKf5pp',
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-5-5',
+          max_tokens: 300,
+          system: OMNI_SYSTEM_PROMPT,
+          messages,
+        }),
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text();
+        console.error('omniChat: Anthropic API error', response.status, errBody);
+        return res.status(502).json({ error: 'Omni is unavailable right now' });
+      }
+
+      const data = await response.json();
+      const raw = (data.content || []).map((block) => block.text || '').join('').trim();
+
+      let parsed;
+      try {
+        const jsonMatch = raw.match(/\{[\s\S]*\}/);
+        parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+      } catch {
+        parsed = { text: raw };
+      }
+
+      const reply = {
+        text: typeof parsed.text === 'string' && parsed.text.trim() ? parsed.text.trim().slice(0, 1500) : "Sorry, I didn't catch that.",
+        emotion: OMNI_EMOTIONS.has(parsed.emotion) ? parsed.emotion : 'neutral',
+        gesture: OMNI_GESTURES.has(parsed.gesture) ? parsed.gesture : 'none',
+        move: OMNI_MOVES.has(parsed.move) ? parsed.move : 'none',
+      };
+
+      res.status(200).json(reply);
+    } catch (err) {
+      console.error('omniChat failed:', err);
+      res.status(500).json({ error: 'Omni is unavailable right now' });
+    }
+  });
+
+// Text-to-speech for Omni's replies, via ElevenLabs. Takes { text } and
+// streams back an MP3 the widget plays directly — keeps the API key off the
+// client entirely.
+const ELEVENLABS_VOICE_ID = 'p5D4Mc70ZaQEUoZMUsk3'; // user's custom "panda 1" voice
+const OMNI_SPEAK_MAX_LENGTH = 1000;
+
+exports.omniSpeak = onRequest(
+  { secrets: [ELEVENLABS_API_KEY], timeoutSeconds: 30 },
+  async (req, res) => {
+    setCors(res);
+    if (req.method === 'OPTIONS') return res.status(204).send('');
+    if (req.method !== 'POST') return res.status(405).send('Method not allowed');
+
+    const text = typeof (req.body || {}).text === 'string' ? req.body.text.trim() : '';
+    if (!text) {
+      return res.status(400).json({ error: 'Missing "text"' });
+    }
+    if (text.length > OMNI_SPEAK_MAX_LENGTH) {
+      return res.status(400).json({ error: 'Text too long' });
+    }
+
+    try {
+      const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'audio/mpeg',
+          'xi-api-key': ELEVENLABS_API_KEY.value(),
+        },
+        body: JSON.stringify({
+          text,
+          model_id: 'eleven_turbo_v2_5',
+          voice_settings: { stability: 0.5, similarity_boost: 0.75 },
+        }),
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text();
+        console.error('omniSpeak: ElevenLabs API error', response.status, errBody);
+        return res.status(502).json({ error: 'Omni voice is unavailable right now' });
+      }
+
+      const audioBuffer = Buffer.from(await response.arrayBuffer());
+      res.set('Content-Type', 'audio/mpeg');
+      res.status(200).send(audioBuffer);
+    } catch (err) {
+      console.error('omniSpeak failed:', err);
+      res.status(500).json({ error: 'Omni voice is unavailable right now' });
+    }
   });
