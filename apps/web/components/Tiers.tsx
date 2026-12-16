@@ -1,3 +1,6 @@
+import Tilt3DCard from './Tilt3DCard';
+import Reveal from './Reveal';
+
 const TIERS = [
   {
     icon: '🧭',
@@ -23,24 +26,24 @@ export default function Tiers() {
   return (
     <section className="tiers">
       <div className="tiers-inner">
-        <div className="section-header">
+        <Reveal className="section-header">
           <div className="sk-label">Who Skedaddle serves</div>
           <h2>
             Built for every
             <br />
             stage of life.
           </h2>
-        </div>
-        <div className="tiers-grid">
-          {TIERS.map((t) => (
-            <div className="tier-card" key={t.title}>
+        </Reveal>
+        <Reveal y={28} stagger={0.12} className="tiers-grid">
+          {TIERS.map((t, i) => (
+            <Tilt3DCard className="tier-card" key={t.title} phaseOffset={i * 2}>
               <div className="tier-icon">{t.icon}</div>
               <h3>{t.title}</h3>
               <span className="tier-sub">{t.sub}</span>
               <p>{t.body}</p>
-            </div>
+            </Tilt3DCard>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -1,15 +1,19 @@
+import ConnectionGraphScene from './ConnectionGraphScene';
+import Reveal from './Reveal';
+
 const NODE_ROWS = [
   ['individuals', 'households', 'organizations'],
   ['locations', 'experiences', 'outcomes'],
   ['trust signals', 'satisfaction scores'],
   ['retention effects', 'repeat contact'],
 ];
+const NODE_LABELS = NODE_ROWS.flat();
 
 export default function ConnectionGraph() {
   return (
     <section className="graph-section" id="graph">
       <div className="graph-inner">
-        <div className="graph-card">
+        <Reveal className="graph-card">
           <div>
             <div className="graph-label">Connection Graph™</div>
             <h2>
@@ -31,17 +35,9 @@ export default function ConnectionGraph() {
           </div>
           <div className="graph-nodes">
             <p className="graph-nodes-label">Graph nodes &amp; edges</p>
-            {NODE_ROWS.map((row, i) => (
-              <div className="graph-node-row" key={i}>
-                {row.map((n) => (
-                  <span className="graph-node" key={n}>
-                    {n}
-                  </span>
-                ))}
-              </div>
-            ))}
+            <ConnectionGraphScene labels={NODE_LABELS} />
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -1,7 +1,19 @@
+import HeroFullScene from './HeroFullScene';
+
 export default function Hero() {
   return (
-    <section>
-      <div className="hero">
+    <section style={{ position: 'relative', overflow: 'hidden' }}>
+      <HeroFullScene />
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(100deg, rgba(245,240,225,.94) 0%, rgba(245,240,225,.75) 38%, rgba(245,240,225,.15) 62%, rgba(245,240,225,0) 78%)',
+          pointerEvents: 'none',
+        }}
+      />
+      <div className="hero" style={{ position: 'relative' }}>
         <div className="hero-inner">
           <div>
             <div className="hero-label">

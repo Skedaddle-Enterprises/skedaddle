@@ -1,8 +1,61 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import Reveal from './Reveal';
+
 export default function TribeCard() {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const hoveringRef = useRef(false);
+
+  // Always-on gentle 3D sway, so the effect is visible even without hover
+  // (e.g. on touch devices) — hovering takes over with a stronger,
+  // cursor-following tilt.
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    function loop(now: number) {
+      const card = cardRef.current;
+      if (card && !hoveringRef.current) {
+        const t = (now - start) / 1000;
+        const ry = Math.sin(t * 0.6) * 6;
+        const rx = Math.cos(t * 0.5) * 4;
+        card.style.transform = `perspective(900px) rotateY(${ry}deg) rotateX(${rx}deg) translateZ(0px)`;
+        card.style.boxShadow = `${ry * 1.5}px ${20 - rx}px 40px rgba(44,59,47,.18)`;
+      }
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    hoveringRef.current = true;
+    const card = cardRef.current;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(900px) rotateY(${px * 22}deg) rotateX(${-py * 22}deg) translateZ(20px) scale(1.03)`;
+    card.style.boxShadow = `${px * 30}px ${20 + py * 30}px 55px rgba(44,59,47,.3)`;
+  }
+
+  function handleMouseLeave() {
+    hoveringRef.current = false;
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg) translateZ(0px) scale(1)';
+  }
+
   return (
     <section className="tribe-section">
       <div className="tribe-inner">
-        <div className="tribe-card">
+        <div
+          ref={cardRef}
+          className="tribe-card"
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          style={{ transition: 'transform 0.4s ease', transformStyle: 'preserve-3d', willChange: 'transform' }}
+        >
           <div className="tribe-card-top">
             <div>
               <div className="tribe-proposal-label">New Proposal</div>
@@ -55,7 +108,7 @@ export default function TribeCard() {
             See Another Option
           </a>
         </div>
-        <div className="tribe-text">
+        <Reveal className="tribe-text">
           <div className="sk-label" style={{ marginBottom: 8 }}>
             Tribes in action
           </div>
@@ -91,7 +144,7 @@ export default function TribeCard() {
               automatically
             </li>
           </ul>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

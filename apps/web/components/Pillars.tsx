@@ -1,3 +1,5 @@
+import Reveal from './Reveal';
+
 const PILLARS = [
   {
     num: '01',
@@ -40,15 +42,15 @@ export default function Pillars() {
   return (
     <section className="pillars" id="tiers">
       <div className="pillars-inner">
-        <div className="section-header">
+        <Reveal className="section-header">
           <div className="sk-label">The platform</div>
           <h2>
             Five layers.
             <br />
             One place that does the work.
           </h2>
-        </div>
-        <div className="pillars-grid">
+        </Reveal>
+        <Reveal y={28} stagger={0.1} className="pillars-grid">
           {PILLARS.map((p) => (
             <div className="pillar" key={p.num}>
               <div className="pillar-num">{p.num}</div>
@@ -61,7 +63,7 @@ export default function Pillars() {
               </div>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

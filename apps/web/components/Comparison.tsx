@@ -1,3 +1,6 @@
+import ComparisonScene from './ComparisonScene';
+import Reveal from './Reveal';
+
 const OTHERS = [
   'Browse events and hope someone shows up',
   'Random crowds with zero curation',
@@ -18,16 +21,16 @@ export default function Comparison() {
   return (
     <section className="comparison">
       <div className="comp-inner">
-        <div className="comp-header">
+        <Reveal className="comp-header">
           <div className="sk-label">The gap in the market</div>
           <h2>
             Why existing apps
             <br />
             aren&apos;t solving this.
           </h2>
-        </div>
+        </Reveal>
         <div className="comp-grid">
-          <div className="comp-col">
+          <Reveal y={24} stagger={0.08} className="comp-col">
             {/* Legacy markup omitted this heading; added for clarity/parity with the "Skedaddle" column. */}
             <h3>Other apps</h3>
             <ul>
@@ -35,20 +38,18 @@ export default function Comparison() {
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
+          </Reveal>
           <div className="comp-divider">
-            <div className="comp-dot" />
-            <div className="comp-line" />
-            <div className="comp-dot" />
+            <ComparisonScene />
           </div>
-          <div className="comp-col sk">
+          <Reveal y={24} stagger={0.08} delay={0.15} className="comp-col sk">
             <h3>Skedaddle</h3>
             <ul>
               {SKEDADDLE.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>

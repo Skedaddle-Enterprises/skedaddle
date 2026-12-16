@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import HowItWorksScene from './HowItWorksScene';
+import Reveal from './Reveal';
 
 const STEPS = [
   {
@@ -30,7 +32,7 @@ export default function HowItWorks() {
   return (
     <section className="how" id="how">
       <div className="how-inner">
-        <div>
+        <Reveal>
           <div className="section-header">
             <div className="sk-label">Experience flow</div>
             <h2>
@@ -42,14 +44,27 @@ export default function HowItWorks() {
           <p style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.7 }}>
             The coordination engine handles everything from intake to outcome. You just show up.
           </p>
-        </div>
-        <div className="steps-carousel">
-          <div className="steps-track">
-            <div className="step-slide active">
-              <div className="step-circle">{cur + 1}</div>
-              <div className="step-content">
-                <h4>{STEPS[cur].title}</h4>
-                <p>{STEPS[cur].body}</p>
+        </Reveal>
+        <Reveal delay={0.15} className="steps-carousel">
+          <div className="steps-track" style={{ minHeight: 220 }}>
+            <HowItWorksScene step={cur} stepCount={STEPS.length} />
+            <div className="step-slide active" style={{ alignItems: 'flex-end', paddingBottom: 8 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 18,
+                  alignItems: 'flex-start',
+                  background: 'rgba(255,252,246,.88)',
+                  backdropFilter: 'blur(2px)',
+                  borderRadius: 14,
+                  padding: '12px 14px',
+                }}
+              >
+                <div className="step-circle">{cur + 1}</div>
+                <div className="step-content">
+                  <h4>{STEPS[cur].title}</h4>
+                  <p>{STEPS[cur].body}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -82,7 +97,7 @@ export default function HowItWorks() {
               →
             </button>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

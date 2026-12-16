@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { saveToWaitlist } from '@/lib/waitlist';
 import { TESTFLIGHT_URL, PLAY_BETA_URL } from '@/lib/beta';
+import Reveal from './Reveal';
 
 export default function WaitlistForm() {
   const [email, setEmail] = useState('');
@@ -25,7 +26,7 @@ export default function WaitlistForm() {
 
   return (
     <section className="cta" id="waitlist">
-      <div className="cta-inner">
+      <Reveal className="cta-inner">
         <h2>
           Ready to <em>skip</em>
           <br />
@@ -70,7 +71,7 @@ export default function WaitlistForm() {
             </a>
           </p>
         )}
-      </div>
+      </Reveal>
     </section>
   );
 }

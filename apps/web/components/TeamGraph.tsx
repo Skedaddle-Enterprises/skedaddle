@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import Reveal from './Reveal';
 
 type Member = {
   name: string;
@@ -130,6 +132,45 @@ export default function TeamGraph() {
     });
   }, [active]);
 
+  // Tilts the whole radial graph in real 3D (GSAP-driven) — gentle idle
+  // sway, stronger spring-eased cursor-following tilt on hover. Applied to
+  // the graph element itself (not a wrapper) so the nodes' absolute
+  // left/top positions stay unaffected.
+  useEffect(() => {
+    const graph = graphRef.current;
+    if (!graph) return;
+    gsap.set(graph, { transformPerspective: 1000, transformStyle: 'preserve3d' });
+
+    const idleTl = gsap
+      .timeline({ repeat: -1, yoyo: true })
+      .to(graph, { rotateY: 4, rotateX: 3, duration: 2.8, ease: 'sine.inOut' });
+
+    function onMove(e: MouseEvent) {
+      const r = graph!.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      idleTl.pause();
+      gsap.to(graph, { rotateY: px * 14, rotateX: -py * 14, duration: 0.5, ease: 'power3.out' });
+    }
+    function onLeave() {
+      gsap.to(graph, {
+        rotateY: 0,
+        rotateX: 0,
+        duration: 0.6,
+        ease: 'elastic.out(1, 0.5)',
+        onComplete: () => idleTl.resume(),
+      });
+    }
+    graph.addEventListener('mousemove', onMove);
+    graph.addEventListener('mouseleave', onLeave);
+    return () => {
+      idleTl.kill();
+      gsap.killTweensOf(graph);
+      graph.removeEventListener('mousemove', onMove);
+      graph.removeEventListener('mouseleave', onLeave);
+    };
+  }, []);
+
   function selectMember(i: number) {
     if (i === active) return;
     setActive(i);
@@ -142,7 +183,7 @@ export default function TeamGraph() {
 
   return (
     <>
-      <section className="team-hero">
+      <Reveal as="section" className="team-hero">
         <div className="hero-label">
           <span>Meet the team</span>
         </div>
@@ -154,7 +195,7 @@ export default function TeamGraph() {
           Explore the graph below: each of us is a node. Hover or tap to meet the person behind
           it.
         </p>
-      </section>
+      </Reveal>
 
       <section className="tstage-section">
         <div className="tstage">
@@ -239,7 +280,7 @@ export default function TeamGraph() {
         </div>
       </section>
 
-      <section className="tvalues">
+      <Reveal as="section" className="tvalues">
         <h2>
           We&apos;re building the fix for a <em>lonelier</em> world.
         </h2>
@@ -248,7 +289,7 @@ export default function TeamGraph() {
           thing that turns aligned people into real-world belonging. Want in?
         </p>
         <a href="/#waitlist">Get the beta</a>
-      </section>
+      </Reveal>
     </>
   );
 }

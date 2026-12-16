@@ -5,6 +5,10 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
+    ],
+    "rewrites": [
+      { "source": "/api/omniChat", "function": "omniChat" },
+      { "source": "/api/omniSpeak", "function": "omniSpeak" }
     ]
   },
   "firestore": {

@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react';
 import { saveToWaitlist } from '@/lib/waitlist';
 import { TESTFLIGHT_URL, PLAY_BETA_URL } from '@/lib/beta';
+import OmniPopupCharacter from './OmniPopupCharacter';
+
+const OMNI_ANNOUNCEMENT = "Skedaddle's beta version is live now on both Android and iOS!";
 
 export default function LaunchPopup() {
   const [visible, setVisible] = useState(false);
@@ -39,14 +42,13 @@ export default function LaunchPopup() {
             <button className="popup-close" onClick={() => setVisible(false)} aria-label="Close">
               ✕
             </button>
-            <div className="popup-icon">🚀</div>
+            {visible && <OmniPopupCharacter line={OMNI_ANNOUNCEMENT} />}
             <div className="popup-badge">Beta now open</div>
             <h2>
               Try <em>Skedaddle</em> first.
             </h2>
             <p>
-              The beta is live on iPhone and Android. Drop your email and we&apos;ll send you the
-              download links right away.
+              Drop your email and we&apos;ll send you the download links right away.
             </p>
             <div className="popup-form">
               <input
